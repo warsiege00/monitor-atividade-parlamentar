@@ -13,13 +13,24 @@ app.use(express.urlencoded({ extended: true }));
 
 // Rota de teste
 app.get('/', async (req, res) => {
-  const data = await runScrapping();
-  res.json({
-    message: 'API do Monitor de Atividade Parlamentar',
-    status: 'online',
-    timestamp: new Date().toISOString(),
-    data: data
-  });
+  try {
+    console.log('Iniciando busca de proposições...');
+    const data = await runScrapping();
+    res.json({
+      message: 'API do Monitor de Atividade Parlamentar',
+      status: 'online',
+      timestamp: new Date().toISOString(),
+      totalProposicoes: data.length,
+      data: data
+    });
+  } catch (error) {
+    console.error('Erro na rota principal:', error);
+    res.status(500).json({
+      error: 'Erro ao processar proposições',
+      message: error.message,
+      timestamp: new Date().toISOString()
+    });
+  }
 });
 
 // Rota de health check

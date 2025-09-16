@@ -15,6 +15,9 @@ const config = {
   api: {
     baseUrl: process.env.API_BASE_URL || '',
     apiKey: process.env.API_KEY || ''
+  },
+  openai: {
+    apiKey: process.env.OPENAI_API_KEY || ''
   }
 };
 
