@@ -1,35 +1,48 @@
 
-function runScrapping(){
-    const temasMonitorados = require('../config/themes_target.json');
-    
+const ProposicaoClassifier = require('./classifier');
 
-    const url = `https://dadosabertos.camara.leg.br/api/v2/proposicoes?itens=100`;
-    console.log(url);
-    
-    return fetch(url)
-    .then(res => res.json())
-    .then(data => {
+let classifier = null;
+
+async function initializeClassifier() {
+    if (!classifier) {
+        classifier = new ProposicaoClassifier();
+        await classifier.initialize();
+    }
+    return classifier;
+}
+
+async function runScrapping() {
+    try {
+ 
+        const classifier = await initializeClassifier();
+        
+        const url = `https://dadosabertos.camara.leg.br/api/v2/proposicoes?itens=100`;
+        console.log('Buscando proposições da API:', url);
+        
+        const response = await fetch(url);
+        const data = await response.json();
         const proposicoes = data.dados;
-        const resultados = proposicoes.map(proposicao => {
-        const texto = `${proposicao.ementa} ${proposicao.titulo}`.toLowerCase();
-
-        const temasDetectados = Object.entries(temasMonitorados)
-            .filter(([tema, palavras]) =>
-                palavras.some(palavra => texto.includes(palavra.toLowerCase()))
-            )
-            .map(([tema]) => tema);
-
-            return {
-                id: proposicao.id,
-                titulo: proposicao.titulo,
-                ementa: proposicao.ementa,
-                temas: temasDetectados
-            };
-        });
-
-        console.log(resultados.length);
-        return resultados;
-    });
+        
+        console.log(`Encontradas ${proposicoes.length} proposições. Iniciando classificação com TensorFlow...`);
+        
+  
+        const resultados = await classifier.processarProposicoes(proposicoes);
+        
+    
+        const proposicoesRelevantes = resultados.filter(r => r.temas.length > 0);
+        
+        console.log(`Classificação concluída: ${proposicoesRelevantes.length} proposições relevantes de ${resultados.length} analisadas`);
+        
+        return {
+            total: resultados.length,
+            relevantes: proposicoesRelevantes.length,
+            resultados: proposicoesRelevantes
+        };
+        
+    } catch (error) {
+        console.error('Erro durante o scraping:', error);
+        throw error;
+    }
 }
 
 module.exports = { runScrapping };
